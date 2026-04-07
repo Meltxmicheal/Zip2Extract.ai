@@ -1,0 +1,66 @@
+.dashboard { min-height: 100vh; background: var(--bg-primary); }
+.dashboard-body { max-width: 1280px; margin: 0 auto; padding: 32px 24px; }
+
+.dash-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 28px; flex-wrap: wrap; gap: 16px; }
+.dash-header h1 { font-size: 28px; font-weight: 800; }
+.dash-header p { color: var(--text-secondary); font-size: 14px; margin-top: 4px; }
+.dash-plan-badge {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 16px; border-radius: 20px; border: 1px solid;
+  font-size: 13px; font-weight: 700; background: transparent;
+}
+
+.upload-zone {
+  border: 2px dashed var(--border-light); border-radius: var(--radius-lg);
+  padding: 48px 24px; text-align: center; cursor: pointer;
+  transition: all 0.2s; margin-bottom: 28px; background: var(--bg-card);
+}
+.upload-zone:hover, .upload-zone.drag-over {
+  border-color: var(--accent); background: var(--accent-glow);
+}
+.upload-zone.uploading { cursor: default; border-color: var(--accent); }
+.upload-icon {
+  width: 60px; height: 60px; background: var(--bg-elevated); border: 1px solid var(--border);
+  border-radius: 16px; display: flex; align-items: center; justify-content: center;
+  color: var(--accent); margin: 0 auto 16px;
+}
+.upload-title { font-size: 16px; font-weight: 600; margin-bottom: 6px; }
+.upload-sub { font-size: 13px; color: var(--text-muted); }
+.upload-progress { max-width: 300px; margin: 0 auto; }
+.upload-progress p { font-size: 14px; color: var(--text-secondary); margin-top: 12px; }
+.progress-bar { height: 6px; background: var(--bg-elevated); border-radius: 3px; overflow: hidden; }
+.progress-fill { height: 100%; background: var(--accent); transition: width 0.3s; border-radius: 3px; }
+
+.search-bar { position: relative; margin-bottom: 24px; }
+.search-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-muted); z-index: 1; }
+.search-clear { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); background: none; border: none; color: var(--text-muted); cursor: pointer; }
+
+.projects-loading { display: flex; justify-content: center; padding: 80px; }
+.empty-state { text-align: center; padding: 80px 24px; color: var(--text-secondary); }
+.empty-state svg { margin: 0 auto 16px; color: var(--text-muted); }
+.empty-state h3 { font-size: 20px; font-weight: 700; color: var(--text-primary); margin-bottom: 8px; }
+
+.projects-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+.project-card {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); padding: 20px; cursor: pointer;
+  transition: all 0.2s; display: flex; flex-direction: column; gap: 8px;
+}
+.project-card:hover { border-color: rgba(0,255,136,0.3); transform: translateY(-2px); box-shadow: var(--shadow); }
+.project-header { display: flex; justify-content: space-between; align-items: flex-start; }
+.project-icon {
+  width: 40px; height: 40px; background: var(--accent-glow); border: 1px solid rgba(0,255,136,0.2);
+  border-radius: 10px; display: flex; align-items: center; justify-content: center; color: var(--accent);
+}
+.project-delete {
+  background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 4px;
+  border-radius: 6px; transition: color 0.2s, background 0.2s;
+}
+.project-delete:hover { color: var(--danger); background: rgba(255,71,87,0.1); }
+.project-name { font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.project-file { font-size: 12px; color: var(--text-muted); font-family: var(--font-mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.project-meta { display: flex; gap: 12px; font-size: 12px; color: var(--text-secondary); }
+.project-status { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+.status-ready { color: var(--accent); }
+.status-processing { color: var(--warning); }
+.status-error { color: var(--danger); }

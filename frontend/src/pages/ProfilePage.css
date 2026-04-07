@@ -1,0 +1,12 @@
+.profile-page { min-height: 100vh; background: var(--bg-primary); }
+.profile-body { max-width: 960px; margin: 0 auto; padding: 40px 24px; }
+.profile-body h1 { font-size: 28px; font-weight: 800; margin-bottom: 28px; }
+.profile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.profile-grid .card { display: flex; flex-direction: column; gap: 16px; }
+.profile-grid .card h2 { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 700; color: var(--text-secondary); border-bottom: 1px solid var(--border); padding-bottom: 12px; }
+.profile-form { display: flex; flex-direction: column; gap: 10px; }
+.profile-form label { font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.sub-info { display: flex; flex-direction: column; gap: 12px; }
+.sub-row { display: flex; justify-content: space-between; align-items: center; font-size: 14px; color: var(--text-secondary); padding: 8px 0; border-bottom: 1px solid var(--border); }
+.sub-row:last-child { border: none; }
+@media (max-width: 768px) { .profile-grid { grid-template-columns: 1fr; } }

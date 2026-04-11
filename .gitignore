@@ -10,7 +10,6 @@ uploads/
 dist/
 build/
 *.log
-package-lock.json
 yarn.lock
 
 # Logs

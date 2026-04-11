@@ -14,9 +14,18 @@ const transporter = nodemailer.createTransport({
   }
 });
 
+function smtpErrDetail(err) {
+  if (!err) return 'unknown';
+  return (
+    err.message ||
+    [err.code, err.responseCode, err.command].filter(Boolean).join(' ') ||
+    String(err)
+  );
+}
+
 if (smtpUser() && smtpPass()) {
   transporter.verify((err) => {
-    if (err) logger.error('SMTP error:', err.message || err);
+    if (err) logger.error(`SMTP verify failed: ${smtpErrDetail(err)}`);
     else logger.info('SMTP ready');
   });
 } else {
@@ -38,7 +47,7 @@ const sendEmail = async (to, subject, html) => {
     });
     logger.info(`Email sent successfully to ${to}`);
   } catch (err) {
-    logger.error(`Email failed to ${to}:`, err.message || err);
+    logger.error(`Email failed to ${to}: ${smtpErrDetail(err)}`);
     throw err;
   }
 };

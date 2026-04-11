@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Mail, Lock, User, Eye, EyeOff } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../services/api';
+import { getApiConnectionErrorMessage } from '../utils/apiErrorHints';
 import { useAuth } from '../context/AuthContext';
 import './AuthPages.css';
 
@@ -29,9 +30,7 @@ export default function RegisterPage() {
         !err.response;
       toast.error(
         err.response?.data?.message ||
-          (net
-            ? 'Cannot reach API. Set REACT_APP_API_URL to your backend URL in Vercel env.'
-            : 'Registration failed')
+          (net ? getApiConnectionErrorMessage() : 'Registration failed')
       );
     } finally {
       setLoading(false);

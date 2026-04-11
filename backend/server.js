@@ -26,6 +26,10 @@ const aiRoutes = require('./routes/ai');
 
 const app = express();
 
+// Render (and similar hosts) terminate TLS and set X-Forwarded-For. Required so
+// express-rate-limit and req.ip see the real client — see ERR_ERL_UNEXPECTED_X_FORWARDED_FOR.
+app.set('trust proxy', 1);
+
 // Create upload directory from env (supports absolute Windows paths)
 const uploadDir = process.env.UPLOAD_PATH || './uploads';
 if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });

@@ -32,7 +32,16 @@ export default function OTPPage() {
       toast.success('OTP sent! Check your email');
       startCountdown();
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to send OTP');
+      const net =
+        err.code === 'ERR_NETWORK' ||
+        err.message === 'Network Error' ||
+        !err.response;
+      toast.error(
+        err.response?.data?.message ||
+          (net
+            ? 'Cannot reach API. On Vercel set REACT_APP_API_URL to your Render backend (https://…).'
+            : 'Failed to send OTP')
+      );
     } finally {
       setLoading(false);
     }

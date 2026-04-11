@@ -22,20 +22,22 @@ exports.uploadZip = async (req, res, next) => {
 
     const user = req.user;
 
-    // Determine file URL based on storage type
+    // Cloudinary: req.file.path is HTTPS URL. Local disk: req.file.path is absolute filesystem path.
     let fileUrl = '';
     let fileName = '';
 
-    if (req.file.path) {
-      // Cloudinary upload (multer-storage-cloudinary)
+    if (req.file.path && /^https?:\/\//i.test(req.file.path)) {
       fileUrl = req.file.path;
       fileName = req.file.filename || req.file.originalname;
       logger.info(`☁️  Using Cloudinary URL: ${fileUrl}`);
+    } else if (req.file.path) {
+      fileUrl = req.file.path;
+      fileName = req.file.filename || req.file.originalname;
+      logger.info(`💾 Using local file path for processing: ${fileUrl}`);
     } else {
-      // Local upload fallback
       fileUrl = `/uploads/${req.file.filename}`;
       fileName = req.file.filename;
-      logger.info(`💾 Using local storage: ${fileUrl}`);
+      logger.info(`💾 Using relative upload path: ${fileUrl}`);
     }
 
     // Create upload record with "processing" status

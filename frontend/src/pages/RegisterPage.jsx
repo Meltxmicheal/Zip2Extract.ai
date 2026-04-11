@@ -23,7 +23,16 @@ export default function RegisterPage() {
       toast.success('Account created! Welcome aboard!');
       navigate('/dashboard');
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Registration failed');
+      const net =
+        err.code === 'ERR_NETWORK' ||
+        err.message === 'Network Error' ||
+        !err.response;
+      toast.error(
+        err.response?.data?.message ||
+          (net
+            ? 'Cannot reach API. Set REACT_APP_API_URL to your backend URL in Vercel env.'
+            : 'Registration failed')
+      );
     } finally {
       setLoading(false);
     }

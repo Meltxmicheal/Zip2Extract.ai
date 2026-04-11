@@ -1,25 +1,44 @@
 const nodemailer = require('nodemailer');
 const logger = require('../utils/logger');
 
+const smtpUser = () => process.env.SMTP_USER || process.env.EMAIL_USER;
+const smtpPass = () => process.env.SMTP_PASS || process.env.EMAIL_PASS;
+
 const transporter = nodemailer.createTransport({
-  host: process.env.SMTP_HOST,
-  port: process.env.SMTP_PORT || 587,
-  secure: false,
+  host: process.env.SMTP_HOST || 'smtp.gmail.com',
+  port: Number(process.env.SMTP_PORT) || 587,
+  secure: String(process.env.SMTP_SECURE || '').toLowerCase() === 'true',
   auth: {
-    user: process.env.SMTP_USER,
-    pass: process.env.SMTP_PASS
+    user: smtpUser(),
+    pass: smtpPass()
   }
 });
 
+if (smtpUser() && smtpPass()) {
+  transporter.verify((err) => {
+    if (err) logger.error('SMTP error:', err.message || err);
+    else logger.info('SMTP ready');
+  });
+} else {
+  logger.warn('SMTP not configured: set SMTP_USER/SMTP_PASS or EMAIL_USER/EMAIL_PASS (Gmail app password)');
+}
+
 const sendEmail = async (to, subject, html) => {
+  const fromAddr = process.env.FROM_EMAIL || smtpUser();
+  const fromName = process.env.FROM_NAME || 'Zip2Extract AI';
+  if (!fromAddr) {
+    logger.error(`Email skipped (no FROM_EMAIL / SMTP user): ${subject}`);
+    throw new Error('Email not configured');
+  }
   try {
+    logger.info(`Sending email: subject="${subject}" to=${to}`);
     await transporter.sendMail({
-      from: `${process.env.FROM_NAME} <${process.env.FROM_EMAIL}>`,
+      from: `${fromName} <${fromAddr}>`,
       to, subject, html
     });
-    logger.info(`Email sent to ${to}`);
+    logger.info(`Email sent successfully to ${to}`);
   } catch (err) {
-    logger.error(`Email failed to ${to}:`, err);
+    logger.error(`Email failed to ${to}:`, err.message || err);
     throw err;
   }
 };

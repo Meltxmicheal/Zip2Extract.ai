@@ -2,25 +2,40 @@ const AdmZip = require('adm-zip');
 const fs = require('fs');
 const path = require('path');
 const https = require('https');
+const http = require('http');
 const { v4: uuidv4 } = require('uuid');
 const User = require('../models/User');
 const Project = require('../models/Project');
 const logger = require('../utils/logger');
 
 /**
- * Download file from URL (supports Cloudinary URLs)
+ * Download remote file (http/https) or copy local absolute path into destPath
  */
-const downloadFile = (url, destPath) => {
+const downloadOrCopyFile = (url, destPath) => {
+  if (!/^https?:\/\//i.test(url)) {
+    return fs.promises.copyFile(url, destPath);
+  }
   return new Promise((resolve, reject) => {
     const file = fs.createWriteStream(destPath);
-    https.get(url, (response) => {
+    const lib = url.startsWith('https') ? https : http;
+    lib.get(url, (response) => {
+      if (response.statusCode >= 300 && response.statusCode < 400 && response.headers.location) {
+        file.close();
+        fs.unlink(destPath, () => {});
+        return downloadOrCopyFile(response.headers.location, destPath).then(resolve).catch(reject);
+      }
+      if (response.statusCode !== 200) {
+        file.close();
+        fs.unlink(destPath, () => {});
+        return reject(new Error(`Download failed: HTTP ${response.statusCode}`));
+      }
       response.pipe(file);
       file.on('finish', () => {
         file.close();
         resolve();
       });
     }).on('error', (err) => {
-      fs.unlink(destPath, () => {}); // Delete the file on error
+      fs.unlink(destPath, () => {});
       reject(err);
     });
   });
@@ -45,9 +60,9 @@ exports.processZipFile = async (uploadRecord) => {
     
     const tempFilePath = path.join(tempDir, originalFilename);
     
-    await downloadFile(fileUrl, tempFilePath);
+    await downloadOrCopyFile(fileUrl, tempFilePath);
 
-    logger.info(`Downloaded ZIP from Cloudinary: ${filename}`);
+    logger.info(`ZIP fetched for processing: ${filename}`);
 
     // Extract ZIP
     const extractDir = path.join(process.env.UPLOAD_PATH || './uploads', userIdString, uuidv4());

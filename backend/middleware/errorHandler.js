@@ -28,5 +28,14 @@ exports.errorHandler = (err, req, res, next) => {
     message = 'Project too large to save. Try uploading a smaller ZIP file.';
   }
 
-  res.status(statusCode).json({ success: false, message });
+  const clientMessage =
+    statusCode >= 500 && process.env.NODE_ENV === 'production'
+      ? 'Something went wrong'
+      : message;
+
+  res.status(statusCode).json({
+    success: false,
+    message: clientMessage,
+    error: clientMessage
+  });
 };

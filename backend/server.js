@@ -30,17 +30,32 @@ const app = express();
 const uploadDir = process.env.UPLOAD_PATH || './uploads';
 if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
 
+let frontendOrigins = (process.env.FRONTEND_URL || 'http://localhost:3000')
+  .split(',')
+  .map((s) => s.trim().replace(/\/$/, ''))
+  .filter(Boolean);
+if (!frontendOrigins.length) {
+  frontendOrigins = ['http://localhost:3000'];
+}
+
+const corsOptions = {
+  origin: (requestOrigin, callback) => {
+    if (!requestOrigin) return callback(null, true);
+    if (frontendOrigins.includes(requestOrigin)) return callback(null, true);
+    logger.warn(`CORS blocked request from origin: ${requestOrigin}`);
+    return callback(null, false);
+  },
+  credentials: true,
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS']
+};
+
 // Security middleware
 app.use(helmet());
-app.use(cors({
-  origin: process.env.FRONTEND_URL || 'http://localhost:3000',
-  credentials: true,
-  allowedHeaders: ['Content-Type', 'Authorization'],  // explicitly allow Auth header
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS']
-}));
+app.use(cors(corsOptions));
 
-// Handle preflight requests for all routes
-app.options('*', cors());
+// Handle preflight requests for all routes (same policy as above)
+app.options('*', cors(corsOptions));
 
 // Body parser
 app.use(express.json({ limit: '10mb' }));
@@ -72,7 +87,7 @@ app.get('/api/health', (req, res) => {
 
 // 404 handler
 app.use('*', (req, res) => {
-  res.status(404).json({ success: false, message: 'Route not found' });
+  res.status(404).json({ success: false, message: 'Route not found', error: 'Route not found' });
 });
 
 // Global error handler (must be last)
@@ -115,7 +130,7 @@ const startServer = async () => {
   app.listen(PORT, () => {
     logger.info(`🚀 Zip2Extract API running on port ${PORT}`);
     logger.info(`📁 Upload path: ${uploadDir}`);
-    logger.info(`🌐 Frontend URL: ${process.env.FRONTEND_URL || 'http://localhost:3000'}`);
+    logger.info(`🌐 CORS allowed origins: ${frontendOrigins.join(', ')}`);
     cronJobs.init();
   });
 };

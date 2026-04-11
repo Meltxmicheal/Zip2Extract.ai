@@ -2,7 +2,7 @@ const User = require('../models/User');
 const OTP = require('../models/OTP');
 const generateToken = require('../utils/generateToken');
 const emailService = require('../services/emailService');
-const crypto = require('crypto');
+const logger = require('../utils/logger');
 
 // Generate 6-digit OTP
 const generateOTP = () => Math.floor(100000 + Math.random() * 900000).toString();
@@ -10,7 +10,6 @@ const generateOTP = () => Math.floor(100000 + Math.random() * 900000).toString()
 // POST /api/auth/register
 exports.register = async (req, res, next) => {
   try {
-    const logger = require('../utils/logger');
     logger.info('📝 Register request received:', JSON.stringify(req.body));
     
     const { name, email, password } = req.body;
@@ -28,15 +27,17 @@ exports.register = async (req, res, next) => {
 
     const user = await User.create({ name, email, password, loginMethod: 'password' });
     logger.info(`✅ User created: ${user._id}`);
-    
-    await emailService.sendWelcomeEmail(email, name).catch((err) => {
-      logger.warn(`⚠️  Welcome email failed: ${err.message}`);
-    });
 
-    const token = require('../utils/generateToken')(user._id);
+    try {
+      await emailService.sendWelcomeEmail(email, name);
+      logger.info(`Welcome email sent for register: ${email}`);
+    } catch (emailErr) {
+      logger.warn(`Email failed but signup OK for ${email}:`, emailErr.message || emailErr);
+    }
+
+    const token = generateToken(user._id);
     res.status(201).json({ success: true, token, user: { id: user._id, name: user.name, email: user.email, plan: user.plan } });
   } catch (err) { 
-    const logger = require('../utils/logger');
     logger.error('❌ Register error:', {
       message: err.message,
       code: err.code,
@@ -49,20 +50,32 @@ exports.register = async (req, res, next) => {
 
 // POST /api/auth/login
 exports.login = async (req, res, next) => {
+  const started = Date.now();
   try {
     const { email, password } = req.body;
-    if (!email || !password) return res.status(400).json({ success: false, message: 'Email and password required' });
+    if (!email || !password) {
+      return res.status(400).json({ success: false, message: 'Email and password required', error: 'Email and password required' });
+    }
+
+    logger.info(`Login attempt: ${email}`);
 
     const user = await User.findOne({ email }).select('+password');
-    if (!user || !user.password) return res.status(401).json({ success: false, message: 'Invalid credentials' });
+    if (!user || !user.password) {
+      logger.warn(`Login failed (no user or no password): ${email}`);
+      return res.status(401).json({ success: false, message: 'Invalid credentials', error: 'Invalid credentials' });
+    }
 
     const isMatch = await user.comparePassword(password);
-    if (!isMatch) return res.status(401).json({ success: false, message: 'Invalid credentials' });
+    if (!isMatch) {
+      logger.warn(`Login failed (bad password): ${email}`);
+      return res.status(401).json({ success: false, message: 'Invalid credentials', error: 'Invalid credentials' });
+    }
 
     user.lastLogin = new Date();
     await user.save();
 
     const token = generateToken(user._id);
+    logger.info(`Login success: ${email} userId=${user._id} ${Date.now() - started}ms`);
     res.json({ success: true, token, user: { id: user._id, name: user.name, email: user.email, plan: user.plan, isPremium: user.isPremium } });
   } catch (err) { next(err); }
 };
@@ -78,7 +91,19 @@ exports.sendOTP = async (req, res, next) => {
 
     const otp = generateOTP();
     await OTP.create({ email, otp, expiresAt: new Date(Date.now() + 5 * 60 * 1000) });
-    await emailService.sendOTPEmail(email, otp);
+
+    try {
+      await emailService.sendOTPEmail(email, otp);
+      logger.info(`OTP email sent to ${email}`);
+    } catch (emailErr) {
+      logger.error(`OTP email failed for ${email}:`, emailErr.message || emailErr);
+      await OTP.deleteMany({ email });
+      return res.status(503).json({
+        success: false,
+        message: 'Could not send email. Try password login or try again later.',
+        error: 'Email delivery failed'
+      });
+    }
 
     res.json({ success: true, message: 'OTP sent to your email' });
   } catch (err) { next(err); }
@@ -103,7 +128,12 @@ exports.verifyOTP = async (req, res, next) => {
     let user = await User.findOne({ email });
     if (!user) {
       user = await User.create({ email, loginMethod: 'otp', isVerified: true });
-      await emailService.sendWelcomeEmail(email, '').catch(() => {});
+      try {
+        await emailService.sendWelcomeEmail(email, '');
+        logger.info(`Welcome email sent after OTP verify: ${email}`);
+      } catch (emailErr) {
+        logger.warn(`Welcome email failed after OTP verify (user OK): ${email}`, emailErr.message || emailErr);
+      }
     } else {
       user.lastLogin = new Date();
       user.isVerified = true;

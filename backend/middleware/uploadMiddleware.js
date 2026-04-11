@@ -53,9 +53,26 @@ const uploadLocal = multer({
   limits: { fileSize: 2.5 * 1024 * 1024 * 1024 }
 });
 
-// Choose upload middleware based on Cloudinary configuration
-const upload = process.env.CLOUDINARY_CLOUD_NAME && process.env.CLOUDINARY_API_KEY
-  ? uploadToCloudinary
-  : uploadLocal;
+const cloudinaryConfigured = Boolean(
+  process.env.CLOUDINARY_CLOUD_NAME &&
+  process.env.CLOUDINARY_API_KEY &&
+  process.env.CLOUDINARY_API_SECRET
+);
 
-module.exports = { upload, uploadToCloudinary, uploadLocal };
+/**
+ * Multer middleware: Cloudinary in production when configured; local disk for dev only.
+ */
+const uploadSingle = (req, res, next) => {
+  if (process.env.NODE_ENV === 'production' && !cloudinaryConfigured) {
+    logger.error('Upload rejected: Cloudinary env vars missing in production');
+    return res.status(503).json({
+      success: false,
+      message: 'File uploads are not configured on the server.',
+      error: 'Cloud storage is not configured'
+    });
+  }
+  const handler = cloudinaryConfigured ? uploadToCloudinary : uploadLocal;
+  return handler.single('file')(req, res, next);
+};
+
+module.exports = { uploadSingle, uploadToCloudinary, uploadLocal, cloudinaryConfigured };

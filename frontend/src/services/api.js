@@ -1,8 +1,21 @@
 import axios from 'axios';
 import toast from 'react-hot-toast';
 
+/**
+ * CRA only exposes env vars prefixed with REACT_APP_.
+ * Set REACT_APP_API_URL on Vercel to your Render host, e.g. https://your-api.onrender.com (with or without /api).
+ */
+function resolveApiBaseUrl() {
+  const raw = (process.env.REACT_APP_API_URL || process.env.REACT_APP_BACKEND_URL || '')
+    .trim()
+    .replace(/\/$/, '');
+  if (!raw) return '/api';
+  if (raw.endsWith('/api')) return raw;
+  return `${raw}/api`;
+}
+
 const api = axios.create({
-  baseURL: process.env.REACT_APP_API_URL || '/api',
+  baseURL: resolveApiBaseUrl(),
   timeout: 60000,
 });
 

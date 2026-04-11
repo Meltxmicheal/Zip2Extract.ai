@@ -22,7 +22,16 @@ export default function LoginPage() {
       toast.success('Welcome back!');
       navigate('/dashboard');
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Login failed');
+      const net =
+        err.code === 'ERR_NETWORK' ||
+        err.message === 'Network Error' ||
+        !err.response;
+      toast.error(
+        err.response?.data?.message ||
+          (net
+            ? 'Cannot reach API. Set REACT_APP_API_URL to your Render URL in Vercel.'
+            : 'Login failed')
+      );
     } finally {
       setLoading(false);
     }

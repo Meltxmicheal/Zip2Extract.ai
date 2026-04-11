@@ -83,12 +83,18 @@ const corsOptions = {
     return callback(null, false);
   },
   credentials: true,
-  allowedHeaders: ['Content-Type', 'Authorization'],
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS']
+  allowedHeaders: ['Content-Type', 'Authorization', 'Accept', 'X-Requested-With'],
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+  optionsSuccessStatus: 204
 };
 
-// Security middleware
-app.use(helmet());
+// Default Helmet sets Cross-Origin-Resource-Policy: same-origin, which blocks the browser
+// from reading JSON responses when the SPA is on another origin (e.g. Vercel → Render API).
+app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: 'cross-origin' }
+  })
+);
 app.use(cors(corsOptions));
 
 // Handle preflight requests for all routes (same policy as above)

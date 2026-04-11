@@ -20,5 +20,8 @@ export function getApiConnectionErrorMessage() {
     return 'This build has no API URL. In Vercel set REACT_APP_API_URL to your Render https URL for Production, then redeploy.';
   }
 
-  return 'Cannot reach the API. On Render set FRONTEND_URL to this site origin (no trailing slash). If you just set REACT_APP_API_URL on Vercel, redeploy the frontend.';
+  return (
+    'Cannot reach the API. If FRONTEND_URL and REACT_APP_API_URL are already set: redeploy Render + Vercel, open DevTools → Console (CORS/CORP errors), ' +
+    'and on Render try CORS_ALLOW_VERCEL_APP=true for Vercel preview URLs.'
+  );
 }

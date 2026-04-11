@@ -18,11 +18,14 @@ const cronJobs = require('./utils/cronJobs');
 
 // Route imports
 const authRoutes = require('./routes/auth');
+const publicApiAliases = require('./routes/publicApiAliases');
 const fileRoutes = require('./routes/files');
 const uploadRoutes = require('./routes/upload');
 const premiumRoutes = require('./routes/premium');
 const adminRoutes = require('./routes/admin');
 const aiRoutes = require('./routes/ai');
+const { register, login } = require('./controllers/authController');
+const { authLimiter } = require('./middleware/rateLimiter');
 
 const app = express();
 
@@ -101,7 +104,19 @@ app.use(morgan('combined', { stream: { write: msg => logger.info(msg.trim()) } }
 // Static files
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
-// API Routes
+// Root (Render / health probes)
+app.get('/', (req, res) => {
+  res.type('text').send(
+    'Zip2Extract API is running. Docs: GET /api/health — Auth: POST /api/auth/register (alias POST /api/signup), POST /api/auth/login (alias POST /api/login).'
+  );
+});
+
+// Legacy paths without /api prefix (Postman / old clients)
+app.post('/signup', authLimiter, register);
+app.post('/login', authLimiter, login);
+
+// API Routes (aliases first: /api/signup, /api/login)
+app.use('/api', publicApiAliases);
 app.use('/api/auth', authRoutes);
 app.use('/api/upload', uploadRoutes);
 app.use('/api/files', fileRoutes);

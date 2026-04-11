@@ -4,6 +4,9 @@ import toast from 'react-hot-toast';
 /**
  * CRA only exposes env vars prefixed with REACT_APP_.
  * Set REACT_APP_API_URL on Vercel to your Render host, e.g. https://your-api.onrender.com (with or without /api).
+ *
+ * baseURL ends with /api — paths are relative to that, e.g. post('/auth/register') → POST .../api/auth/register.
+ * Aliases on the server: POST .../api/signup and POST .../api/login (same handlers).
  */
 function resolveApiBaseUrl() {
   const raw = (process.env.REACT_APP_API_URL || process.env.REACT_APP_BACKEND_URL || '')

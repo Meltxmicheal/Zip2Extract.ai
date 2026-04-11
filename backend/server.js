@@ -42,11 +42,41 @@ if (!frontendOrigins.length) {
   frontendOrigins = ['http://localhost:3000'];
 }
 
+/** Same browser origin after normalizing host casing (Origin is usually lowercase anyway). */
+function normalizeOrigin(origin) {
+  try {
+    const u = new URL(origin);
+    const port = u.port ? `:${u.port}` : '';
+    return `${u.protocol}//${u.hostname.toLowerCase()}${port}`;
+  } catch {
+    return origin.trim().replace(/\/$/, '');
+  }
+}
+
+const allowedOriginsNorm = new Set(frontendOrigins.map(normalizeOrigin));
+const allowVercelApp =
+  String(process.env.CORS_ALLOW_VERCEL_APP || '').toLowerCase() === 'true' ||
+  String(process.env.CORS_ALLOW_VERCEL_APP || '').toLowerCase() === '1';
+
+function isAllowedVercelAppOrigin(origin) {
+  if (!allowVercelApp || !origin.startsWith('https://')) return false;
+  try {
+    return new URL(origin).hostname.toLowerCase().endsWith('.vercel.app');
+  } catch {
+    return false;
+  }
+}
+
 const corsOptions = {
   origin: (requestOrigin, callback) => {
     if (!requestOrigin) return callback(null, true);
-    if (frontendOrigins.includes(requestOrigin)) return callback(null, true);
-    logger.warn(`CORS blocked request from origin: ${requestOrigin}`);
+    if (allowedOriginsNorm.has(normalizeOrigin(requestOrigin))) return callback(null, true);
+    if (isAllowedVercelAppOrigin(requestOrigin)) return callback(null, true);
+    logger.warn(
+      `CORS blocked origin="${requestOrigin}". Set FRONTEND_URL on Render to this exact value (comma-separated for multiple). ` +
+        `Currently configured: ${frontendOrigins.join(' | ')}. ` +
+        `Or set CORS_ALLOW_VERCEL_APP=true to allow any https://*.vercel.app (previews).`
+    );
     return callback(null, false);
   },
   credentials: true,

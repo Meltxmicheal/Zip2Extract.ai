@@ -61,8 +61,20 @@ const allowVercelApp =
   String(process.env.CORS_ALLOW_VERCEL_APP || '').toLowerCase() === 'true' ||
   String(process.env.CORS_ALLOW_VERCEL_APP || '').toLowerCase() === '1';
 
-function isAllowedVercelAppOrigin(origin) {
-  if (!allowVercelApp || !origin.startsWith('https://')) return false;
+const frontendUsesVercel = frontendOrigins.some((o) => {
+  try {
+    return new URL(normalizeOrigin(o)).hostname.toLowerCase().endsWith('.vercel.app');
+  } catch {
+    return false;
+  }
+});
+
+/** When production URL is on Vercel, also allow any https://*.vercel.app (preview deploys). Opt out: CORS_STRICT_VERCEL=true */
+const allowAutoVercelPreviews =
+  frontendUsesVercel && String(process.env.CORS_STRICT_VERCEL || '').toLowerCase() !== 'true';
+
+function isHttpsVercelAppOrigin(origin) {
+  if (!origin.startsWith('https://')) return false;
   try {
     return new URL(origin).hostname.toLowerCase().endsWith('.vercel.app');
   } catch {
@@ -70,15 +82,22 @@ function isAllowedVercelAppOrigin(origin) {
   }
 }
 
+function isAllowedVercelAppOrigin(origin) {
+  if (!allowVercelApp || !origin.startsWith('https://')) return false;
+  return isHttpsVercelAppOrigin(origin);
+}
+
 const corsOptions = {
   origin: (requestOrigin, callback) => {
     if (!requestOrigin) return callback(null, true);
     if (allowedOriginsNorm.has(normalizeOrigin(requestOrigin))) return callback(null, true);
+    if (allowAutoVercelPreviews && isHttpsVercelAppOrigin(requestOrigin)) return callback(null, true);
     if (isAllowedVercelAppOrigin(requestOrigin)) return callback(null, true);
     logger.warn(
       `CORS blocked origin="${requestOrigin}". Set FRONTEND_URL on Render to this exact value (comma-separated for multiple). ` +
         `Currently configured: ${frontendOrigins.join(' | ')}. ` +
-        `Or set CORS_ALLOW_VERCEL_APP=true to allow any https://*.vercel.app (previews).`
+        `If FRONTEND_URL is not on Vercel, set CORS_ALLOW_VERCEL_APP=true for preview hosts. ` +
+        `If previews should be denied, set CORS_STRICT_VERCEL=true.`
     );
     return callback(null, false);
   },

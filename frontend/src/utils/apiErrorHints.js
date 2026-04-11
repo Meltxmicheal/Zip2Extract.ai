@@ -21,7 +21,7 @@ export function getApiConnectionErrorMessage() {
   }
 
   return (
-    'Cannot reach the API. If FRONTEND_URL and REACT_APP_API_URL are already set: redeploy Render + Vercel, open DevTools → Console (CORS/CORP errors), ' +
-    'and on Render try CORS_ALLOW_VERCEL_APP=true for Vercel preview URLs.'
+    'Cannot reach the API. In DevTools → Network, open the failed request: confirm URL is your Render host (/api/…). ' +
+    'Redeploy Render (latest backend) and Vercel. If the page URL is a Vercel preview (*.vercel.app), deploy backend with auto Vercel CORS or set CORS_ALLOW_VERCEL_APP=true on Render.'
   );
 }
